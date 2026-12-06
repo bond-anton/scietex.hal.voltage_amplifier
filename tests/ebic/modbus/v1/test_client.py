@@ -37,8 +37,12 @@ try:
         BoosterTuning,
         EBICModbusV1Booster,
     )
+    from src.scietex.hal.voltage_amplifier.ebic.modbus.v1.client_tcp import (
+        EBICModbusV1BoosterTcp,
+    )
     from src.scietex.hal.voltage_amplifier.ebic.modbus.v1.constants import (
         ADC_REFERENCE_V,
+        BOOSTER_GAIN_V_V,
         CAPTURE_POINTS,
         CAPTURE_POLL_INTERVAL_S,
         DEFAULT_DIVIDER_RATIO,
@@ -72,8 +76,12 @@ except ModuleNotFoundError:
         BoosterTuning,
         EBICModbusV1Booster,
     )
+    from scietex.hal.voltage_amplifier.ebic.modbus.v1.client_tcp import (
+        EBICModbusV1BoosterTcp,
+    )
     from scietex.hal.voltage_amplifier.ebic.modbus.v1.constants import (
         ADC_REFERENCE_V,
+        BOOSTER_GAIN_V_V,
         CAPTURE_POINTS,
         CAPTURE_POLL_INTERVAL_S,
         DEFAULT_DIVIDER_RATIO,
@@ -239,8 +247,6 @@ def test_capability_literal_describes_the_measured_surface():
     assert measurement.max_capture_points == CAPTURE_POINTS
     assert measurement.max_capture_averaging == MAX_CAPTURE_AVERAGING
 
-    assert capabilities.gain.gain.options == ()
-    assert not capabilities.gain
     assert capabilities.filters.types == ()
     assert not capabilities.filters.enabled
     assert not capabilities.filters.cutoff
@@ -248,11 +254,40 @@ def test_capability_literal_describes_the_measured_surface():
     assert capabilities.input_voltage.max_v is None
 
 
+@pytest.mark.parametrize(
+    "driver_class",
+    [EBICModbusV1Booster, EBICModbusV1BoosterTcp],
+    ids=["rtu", "tcp"],
+)
+def test_capabilities_report_the_fixed_booster_gain(driver_class):
+    """Both transports advertise the one gain the board design can apply."""
+    gain = driver_class.capabilities.gain
+
+    assert gain.gain.access.read is True
+    assert gain.gain.access.write is False
+    assert gain.gain.options == (BOOSTER_GAIN_V_V,)
+    assert gain.default_gain == BOOSTER_GAIN_V_V
+
+
+@pytest.mark.parametrize(
+    "driver_class",
+    [EBICModbusV1Booster, EBICModbusV1BoosterTcp],
+    ids=["rtu", "tcp"],
+)
+def test_capabilities_carry_the_inversion_default(driver_class):
+    """The polarity a board applies when it reports no relay state is named."""
+    inversion = driver_class.capabilities.invert_output
+
+    assert inversion.read is True
+    assert inversion.write is True
+    assert inversion.default == 1
+
+
 def test_protocol_helpers_follow_the_capability_literal():
     """The synchronous helpers report the same surface as the literal."""
 
     async def scenario(driver: StubBooster) -> None:
-        assert driver.supports_gain is False
+        assert driver.supports_gain is True
         assert driver.supports_filters is False
         assert driver.supports_output_overload is True
         assert driver.supports_invert_output is True

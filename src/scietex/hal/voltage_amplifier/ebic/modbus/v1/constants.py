@@ -16,6 +16,7 @@ Constants:
     ADC_REFERENCE_MV, ADC_REFERENCE_V, ADC_FULL_SCALE_CODE: 12-bit ADC geometry.
     SENTINEL_UNAVAILABLE: Word meaning "value unavailable", converted to ``None``.
     DEFAULT_DIVIDER_RATIO: External input divider, shared by both channels.
+    BOOSTER_GAIN_V_V: Fixed voltage gain of the amplifier board.
     RATE_MODE_SAMPLE_RATES: Rate-mode value to samples per second.
     BAUD_RATES: Baud-index value to baud rate.
     MIN_TRANSACTION_GAP_S: Lowest gap between consecutive requests (t3.5).
@@ -180,6 +181,10 @@ SENTINEL_UNAVAILABLE = 0xFFFF
 
 DEFAULT_DIVIDER_RATIO = 0.6
 """External input divider, shared by both channels: 5 V at the input is 3 V at the pin."""
+
+BOOSTER_GAIN_V_V = 2.5
+"""Fixed voltage gain of the EBIC Boost board in V/V: the board design cannot
+switch it, and the datasheet gives 2.5 (``k_v`` in ``apps.ebic`` BENCH_DEFAULTS)."""
 
 MAX_CAPTURE_AVERAGING = 4000
 """Largest averaging depth the firmware accepts."""

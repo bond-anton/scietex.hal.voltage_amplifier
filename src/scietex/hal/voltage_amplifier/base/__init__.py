@@ -15,6 +15,7 @@ Classes:
     FilterType: The filter responses an amplifier can apply.
     IndicationCapabilities: A read-only status flag.
     InputVoltageCapabilities: Static input voltage range limits.
+    InversionCapabilities: An access plus the inversion applied by default.
     MeasurementCapabilities: Statistics and waveform-capture surface.
     OutputVoltageCapabilities: Static output voltage swing limits.
     SelectableCapabilities: An access plus the values it accepts.
@@ -36,6 +37,7 @@ from .capabilities import (
     FilterType,
     IndicationCapabilities,
     InputVoltageCapabilities,
+    InversionCapabilities,
     MeasurementCapabilities,
     OutputVoltageCapabilities,
     SelectableCapabilities,
@@ -55,6 +57,7 @@ __all__ = [
     "FilterType",
     "IndicationCapabilities",
     "InputVoltageCapabilities",
+    "InversionCapabilities",
     "MeasurementCapabilities",
     "OutputVoltageCapabilities",
     "SelectableCapabilities",

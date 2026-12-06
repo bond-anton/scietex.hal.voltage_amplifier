@@ -11,6 +11,7 @@ try:
         FilterType,
         IndicationCapabilities,
         InputVoltageCapabilities,
+        InversionCapabilities,
         MeasurementCapabilities,
         OutputVoltageCapabilities,
         SelectableCapabilities,
@@ -24,6 +25,7 @@ except ModuleNotFoundError:
         FilterType,
         IndicationCapabilities,
         InputVoltageCapabilities,
+        InversionCapabilities,
         MeasurementCapabilities,
         OutputVoltageCapabilities,
         SelectableCapabilities,
@@ -57,7 +59,8 @@ def test_defaults_advertise_nothing():
     assert capabilities.filters.enabled == Access(False, False)
     assert capabilities.filters.cutoff == Access(False, False)
     assert capabilities.output_overload.read is False
-    assert capabilities.invert_output == Access(False, False)
+    assert capabilities.invert_output == InversionCapabilities()
+    assert capabilities.invert_output.default == 1
     assert capabilities.measurement.statistics == Access(False, False)
     assert capabilities.measurement.capture == Access(False, False)
     assert capabilities.measurement.max_capture_points == 0

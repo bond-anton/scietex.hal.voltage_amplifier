@@ -24,6 +24,7 @@ attribute and callers cannot mutate them.
 Classes:
     FilterType: The filter responses an amplifier can apply.
     Access: Whether a setting can be read and whether it can be written.
+    InversionCapabilities: An access plus the inversion applied by default.
     SelectableCapabilities: An access plus the values it accepts.
     OutputVoltageCapabilities: Static output voltage swing limits.
     InputVoltageCapabilities: Static input voltage range limits.
@@ -70,6 +71,23 @@ class Access:
 
 
 T = TypeVar("T")
+
+
+@dataclass(frozen=True, slots=True)
+class InversionCapabilities(Access):
+    """
+    An access plus the inversion the device applies when it reports none.
+
+    A board that can invert its output but cannot read the relay state back
+    still has a polarity, so the default names it instead of leaving the value
+    unknown.
+
+    Attributes:
+        default (int): Polarity the device applies by default: ``1`` for a
+            non-inverted output, ``-1`` for an inverted one.
+    """
+
+    default: int = 1
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -296,7 +314,8 @@ class VoltageAmplifierCapabilities:
             limits, in V.
         filters (FilterCapabilities): Signal-filter surface.
         output_overload (IndicationCapabilities): Output-overload flag.
-        invert_output (Access): Whether the output polarity can be read and set.
+        invert_output (InversionCapabilities): Whether the output polarity can
+            be read and set, plus the polarity applied by default.
         measurement (MeasurementCapabilities): Statistics and waveform-capture
             surface.
     """
@@ -312,7 +331,7 @@ class VoltageAmplifierCapabilities:
     output_overload: IndicationCapabilities = field(
         default_factory=IndicationCapabilities
     )
-    invert_output: Access = field(default_factory=Access)
+    invert_output: InversionCapabilities = field(default_factory=InversionCapabilities)
     measurement: MeasurementCapabilities = field(
         default_factory=MeasurementCapabilities
     )
