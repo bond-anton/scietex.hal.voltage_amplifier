@@ -312,6 +312,9 @@ class VoltageAmplifierCapabilities:
             limits, in V.
         output_voltage (OutputVoltageCapabilities): Static output voltage swing
             limits, in V.
+        nominal_offset_v (float | None): Output voltage at zero input, in V, or
+            ``None`` when the driver does not know it. A design value, which a
+            calibration supersedes.
         filters (FilterCapabilities): Signal-filter surface.
         output_overload (IndicationCapabilities): Output-overload flag.
         invert_output (InversionCapabilities): Whether the output polarity can
@@ -327,6 +330,7 @@ class VoltageAmplifierCapabilities:
     output_voltage: OutputVoltageCapabilities = field(
         default_factory=OutputVoltageCapabilities
     )
+    nominal_offset_v: float | None = None
     filters: FilterCapabilities = field(default_factory=FilterCapabilities)
     output_overload: IndicationCapabilities = field(
         default_factory=IndicationCapabilities

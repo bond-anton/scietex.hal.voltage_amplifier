@@ -55,6 +55,7 @@ def test_defaults_advertise_nothing():
     assert capabilities.input_voltage.max_v is None
     assert capabilities.output_voltage.min_v is None
     assert capabilities.output_voltage.max_v is None
+    assert capabilities.nominal_offset_v is None
     assert capabilities.filters.types == ()
     assert capabilities.filters.enabled == Access(False, False)
     assert capabilities.filters.cutoff == Access(False, False)
@@ -305,6 +306,7 @@ def test_current_amplifier_domains_are_dropped():
         "gain",
         "input_voltage",
         "output_voltage",
+        "nominal_offset_v",
         "filters",
         "output_overload",
         "invert_output",

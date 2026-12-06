@@ -57,6 +57,7 @@ from .constants import (
     ADC_REFERENCE_V,
     BAUD_RATES,
     BOOSTER_GAIN_V_V,
+    BOOSTER_NOMINAL_OFFSET_V,
     CAPTURE_POINTS,
     CAPTURE_POLL_INTERVAL_S,
     CAPTURE_TIMEOUT_MARGIN_S,
@@ -151,8 +152,8 @@ class EBICModbusV1Booster(RS485Client, BoosterRequests, VoltageAmplifierProtocol
     Attributes:
         capabilities: The measurement and control surface the firmware exposes:
             a unipolar output range set by the ADC reference and the divider,
-            the fixed booster gain, the output-overload flag, inversion,
-            statistics and capture.
+            the fixed nominal transfer (gain and zero-input offset), the
+            output-overload flag, inversion, statistics and capture.
     """
 
     capabilities: ClassVar[VoltageAmplifierCapabilities] = VoltageAmplifierCapabilities(
@@ -167,6 +168,7 @@ class EBICModbusV1Booster(RS485Client, BoosterRequests, VoltageAmplifierProtocol
             min_v=0.0,
             max_v=ADC_REFERENCE_V / DEFAULT_DIVIDER_RATIO,
         ),
+        nominal_offset_v=BOOSTER_NOMINAL_OFFSET_V,
         output_overload=IndicationCapabilities(read=True),
         invert_output=InversionCapabilities(read=True, write=True, default=1),
         measurement=MeasurementCapabilities(

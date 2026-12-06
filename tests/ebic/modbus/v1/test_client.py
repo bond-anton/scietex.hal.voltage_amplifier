@@ -43,6 +43,7 @@ try:
     from src.scietex.hal.voltage_amplifier.ebic.modbus.v1.constants import (
         ADC_REFERENCE_V,
         BOOSTER_GAIN_V_V,
+        BOOSTER_NOMINAL_OFFSET_V,
         CAPTURE_POINTS,
         CAPTURE_POLL_INTERVAL_S,
         DEFAULT_DIVIDER_RATIO,
@@ -82,6 +83,7 @@ except ModuleNotFoundError:
     from scietex.hal.voltage_amplifier.ebic.modbus.v1.constants import (
         ADC_REFERENCE_V,
         BOOSTER_GAIN_V_V,
+        BOOSTER_NOMINAL_OFFSET_V,
         CAPTURE_POINTS,
         CAPTURE_POLL_INTERVAL_S,
         DEFAULT_DIVIDER_RATIO,
@@ -281,6 +283,32 @@ def test_capabilities_carry_the_inversion_default(driver_class):
     assert inversion.read is True
     assert inversion.write is True
     assert inversion.default == 1
+
+
+@pytest.mark.parametrize(
+    "driver_class",
+    [EBICModbusV1Booster, EBICModbusV1BoosterTcp],
+    ids=["rtu", "tcp"],
+)
+def test_capabilities_report_the_nominal_transfer(driver_class):
+    """The board maps input to 2.5 V/V gain and 2.5 V at zero input over 0-5.5 V."""
+    capabilities = driver_class.capabilities
+
+    assert capabilities.gain.default_gain == BOOSTER_GAIN_V_V
+    assert capabilities.nominal_offset_v == BOOSTER_NOMINAL_OFFSET_V
+    assert capabilities.output_voltage.min_v == 0.0
+    assert capabilities.output_voltage.max_v == pytest.approx(
+        ADC_REFERENCE_V / DEFAULT_DIVIDER_RATIO
+    )
+
+
+def test_gain_and_nominal_offset_are_separate_design_values():
+    """Both happen to be 2.5, but one scales in V/V and one shifts in V."""
+    capabilities = EBICModbusV1Booster.capabilities
+
+    assert capabilities.gain.default_gain == BOOSTER_GAIN_V_V
+    assert capabilities.nominal_offset_v == BOOSTER_NOMINAL_OFFSET_V
+    assert not hasattr(capabilities.gain, "nominal_offset_v")
 
 
 def test_protocol_helpers_follow_the_capability_literal():
