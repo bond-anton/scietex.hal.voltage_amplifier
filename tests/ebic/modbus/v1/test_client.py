@@ -262,11 +262,16 @@ def test_capability_literal_describes_the_measured_surface():
     ids=["rtu", "tcp"],
 )
 def test_capabilities_report_the_fixed_booster_gain(driver_class):
-    """Both transports advertise the one gain the board design can apply."""
+    """Both transports advertise the one gain the board design can apply.
+
+    The firmware reports no gain, so the constant is a capability rather than a
+    readable value; ``default_gain`` stays for the consumers that still read it.
+    """
     gain = driver_class.capabilities.gain
 
-    assert gain.gain.access.read is True
+    assert gain.gain.access.read is False
     assert gain.gain.access.write is False
+    assert gain.fixed_gain == 2.5
     assert gain.gain.options == (BOOSTER_GAIN_V_V,)
     assert gain.default_gain == BOOSTER_GAIN_V_V
 
@@ -312,7 +317,12 @@ def test_gain_and_nominal_offset_are_separate_design_values():
 
 
 def test_protocol_helpers_follow_the_capability_literal():
-    """The synchronous helpers report the same surface as the literal."""
+    """The synchronous helpers report the same surface as the literal.
+
+    The board gain is a fixed hardware constant: the gain is advertised, but it
+    can be neither read nor set, so ``supports_gain`` is true and
+    ``can_set_gain`` is false. Every other helper keeps its previous answer.
+    """
 
     async def scenario(driver: StubBooster) -> None:
         assert driver.supports_gain is True
@@ -415,6 +425,22 @@ def test_read_data_returns_none_without_a_fresh_statistics_window():
         state = await driver.read_data()
 
         assert state.output_voltage_v is None
+
+    _run(scenario, *_status_responses(block))
+
+
+def test_fixed_gain_does_not_leak_into_the_measured_state():
+    """The hardware constant is a capability; the snapshot reports no reading."""
+    block = _input_block()
+    block[38] = int(AdcFlags.STATS_READY)
+    block[74] = 1500
+    block[77] = 0
+
+    async def scenario(driver: StubBooster) -> None:
+        assert driver.capabilities.gain.fixed_gain == BOOSTER_GAIN_V_V
+        state = await driver.read_data()
+
+        assert state.gain is None
 
     _run(scenario, *_status_responses(block))
 

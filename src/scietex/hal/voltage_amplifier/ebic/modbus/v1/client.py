@@ -159,10 +159,11 @@ class EBICModbusV1Booster(RS485Client, BoosterRequests, VoltageAmplifierProtocol
     capabilities: ClassVar[VoltageAmplifierCapabilities] = VoltageAmplifierCapabilities(
         gain=VoltageGainCapabilities(
             gain=SelectableCapabilities(
-                access=Access(read=True),
+                access=Access(read=False, write=False),
                 options=(BOOSTER_GAIN_V_V,),
             ),
             default_gain=BOOSTER_GAIN_V_V,
+            fixed_gain=BOOSTER_GAIN_V_V,
         ),
         output_voltage=OutputVoltageCapabilities(
             min_v=0.0,
@@ -245,7 +246,8 @@ class EBICModbusV1Booster(RS485Client, BoosterRequests, VoltageAmplifierProtocol
             fresh statistics window exists or the mean is the unavailable
             sentinel. ``output_overload`` and ``inverted`` come from the device
             flag and relay state. Input voltage, current, gain and filters stay
-            ``None``/empty because the firmware reports none of them.
+            ``None``/empty because the firmware reports none of them; the
+            board's gain is the ``fixed_gain`` capability, not a reading.
         """
         async with self._lock:
             registers = await self._read_status_block()

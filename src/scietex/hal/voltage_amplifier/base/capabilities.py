@@ -35,6 +35,7 @@ Classes:
     VoltageAmplifierCapabilities: The complete capability set for one amplifier.
 """
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Generic, TypeVar
@@ -76,18 +77,52 @@ T = TypeVar("T")
 @dataclass(frozen=True, slots=True)
 class InversionCapabilities(Access):
     """
-    An access plus the inversion the device applies when it reports none.
+    An access plus the polarity the board is wired or set to apply.
 
     A board that can invert its output but cannot read the relay state back
     still has a polarity, so the default names it instead of leaving the value
-    unknown.
+    unknown. A board whose polarity is fixed wiring declares ``fixed``: the
+    inversion exists, it just cannot be read or switched, so the group stays
+    truthy and only the access bits are absent.
 
     Attributes:
-        default (int): Polarity the device applies by default: ``1`` for a
-            non-inverted output, ``-1`` for an inverted one.
+        default (int): Polarity the device applies at power-on or reset: ``1``
+            for a non-inverted output, ``-1`` for an inverted one. It is a
+            design fact, not evidence of the current polarity, which is the
+            ``inverted`` field of the state snapshot. It is never assumed to be
+            ``1`` when the driver knows otherwise.
+        fixed (int | None): Polarity of a board whose inversion can neither be
+            read nor written, or ``None`` when the polarity is switchable or
+            the driver does not know it. This is the declaration for hardware
+            that cannot report; the state snapshot's ``inverted`` stays
+            ``None`` for such a board because the constant is not a reading.
     """
 
     default: int = 1
+    fixed: int | None = None
+
+    def __bool__(self) -> bool:
+        """Return whether the inversion is switchable or fixed."""
+        return self.read or self.write or self.fixed is not None
+
+    def __post_init__(self) -> None:
+        """Reject a fixed polarity that contradicts the switchable surface."""
+        fixed = self.fixed
+        if fixed is None:
+            return
+        if self.read or self.write:
+            raise ValueError(
+                "fixed describes a polarity the device cannot report; declare "
+                "it only when inversion is neither readable nor writable, got "
+                f"read={self.read}, write={self.write}"
+            )
+        if fixed not in (1, -1):
+            raise ValueError(f"fixed must be 1 or -1, got {fixed!r}")
+        if fixed != self.default:
+            raise ValueError(
+                "fixed and default name the power-on polarity and must agree, "
+                f"got {fixed!r} and {self.default!r}"
+            )
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -170,6 +205,12 @@ class VoltageGainCapabilities:
     ``step`` documents the smallest increment the device resolves; it never
     quantises anything at this layer, so :meth:`accepts` does not round.
 
+    A gain the hardware cannot report is declared with ``fixed_gain`` instead of
+    an access bit: the device still has exactly one gain, but it is a design
+    constant rather than something the driver can read or set. The group still
+    advertises a gain, because only the access bits are absent, so it is truthy
+    while neither readable nor writable.
+
     Attributes:
         gain (SelectableCapabilities[float]): Selectable gains as dimensionless
             factors. An empty tuple means the domain is continuous or not
@@ -181,8 +222,16 @@ class VoltageGainCapabilities:
         step (float | None): Smallest gain increment the device resolves, or
             ``None`` when unknown.
         default_gain (float | None): The gain the device applies at power-on or
-            reset, or ``None`` when the driver does not know it. It is never
-            assumed to be unity.
+            reset, or ``None`` when the driver does not know it. It is a design
+            fact, not evidence of the current gain, which is the ``gain`` field
+            of the state snapshot. It is never assumed to be unity. A device
+            whose gain cannot be read declares :attr:`fixed_gain` instead.
+        fixed_gain (float | None): The gain of a device whose gain can neither
+            be read nor written, or ``None`` when the gain is adjustable or the
+            driver does not know the constant. It is the declaration for
+            hardware that cannot report; the state snapshot's ``gain`` stays
+            ``None`` for such a device because the constant is not a
+            measurement.
     """
 
     gain: SelectableCapabilities[float] = field(default_factory=SelectableCapabilities)
@@ -190,10 +239,37 @@ class VoltageGainCapabilities:
     max_gain: float | None = None
     step: float | None = None
     default_gain: float | None = None
+    fixed_gain: float | None = None
+
+    def __post_init__(self) -> None:
+        """Reject a fixed gain that contradicts the adjustable surface."""
+        fixed_gain = self.fixed_gain
+        if fixed_gain is None:
+            return
+        if self.gain.access.read or self.gain.access.write:
+            raise ValueError(
+                "fixed_gain describes a gain the device cannot report; declare "
+                "it only when gain.gain.access is neither readable nor "
+                f"writable, got {self.gain.access!r}"
+            )
+        if not math.isfinite(fixed_gain) or fixed_gain <= 0:
+            raise ValueError(
+                f"fixed_gain must be finite and positive, got {fixed_gain!r} V/V"
+            )
+        if self.default_gain is not None and self.default_gain != fixed_gain:
+            raise ValueError(
+                "fixed_gain and default_gain name the same power-on gain and "
+                f"must agree, got {fixed_gain!r} and {self.default_gain!r} V/V"
+            )
 
     def __bool__(self) -> bool:
-        """Return whether the gain is selectable or bounded."""
-        return bool(self.gain) or self.min_gain is not None or self.max_gain is not None
+        """Return whether the gain is selectable, bounded or fixed."""
+        return (
+            bool(self.gain)
+            or self.min_gain is not None
+            or self.max_gain is not None
+            or self.fixed_gain is not None
+        )
 
     def accepts(self, gain: float) -> bool | None:
         """

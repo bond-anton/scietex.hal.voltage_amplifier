@@ -51,6 +51,7 @@ def test_defaults_advertise_nothing():
     assert capabilities.gain.max_gain is None
     assert capabilities.gain.step is None
     assert capabilities.gain.default_gain is None
+    assert capabilities.gain.fixed_gain is None
     assert capabilities.input_voltage.min_v is None
     assert capabilities.input_voltage.max_v is None
     assert capabilities.output_voltage.min_v is None
@@ -62,6 +63,7 @@ def test_defaults_advertise_nothing():
     assert capabilities.output_overload.read is False
     assert capabilities.invert_output == InversionCapabilities()
     assert capabilities.invert_output.default == 1
+    assert capabilities.invert_output.fixed is None
     assert capabilities.measurement.statistics == Access(False, False)
     assert capabilities.measurement.capture == Access(False, False)
     assert capabilities.measurement.max_capture_points == 0
@@ -161,6 +163,81 @@ def test_step_does_not_quantise_accepts():
     assert capabilities.accepts(1.05) is True
 
 
+def test_fixed_gain_is_accepted_on_an_unreportable_gain():
+    """A board that cannot read or set its gain declares the constant instead."""
+    gain = VoltageGainCapabilities(
+        gain=SelectableCapabilities(options=(2.5,)),
+        default_gain=2.5,
+        fixed_gain=2.5,
+    )
+
+    assert gain.fixed_gain == 2.5
+    assert bool(gain) is True
+
+
+@pytest.mark.parametrize(
+    "access",
+    [Access(read=True), Access(write=True)],
+    ids=["readable", "writable"],
+)
+def test_fixed_gain_is_rejected_on_a_controllable_gain(access):
+    """A fixed gain contradicts an access bit that claims it can be read or set."""
+    with pytest.raises(ValueError, match="fixed_gain"):
+        VoltageGainCapabilities(
+            gain=SelectableCapabilities(access=access),
+            fixed_gain=2.5,
+        )
+
+
+def test_fixed_gain_must_agree_with_the_default_when_both_are_declared():
+    """The power-on gain cannot be two different values."""
+    with pytest.raises(ValueError, match="default_gain"):
+        VoltageGainCapabilities(fixed_gain=2.5, default_gain=1.0)
+
+
+@pytest.mark.parametrize(
+    "fixed_gain",
+    [0.0, -2.5, float("inf"), float("nan")],
+    ids=["zero", "negative", "infinite", "nan"],
+)
+def test_fixed_gain_must_be_finite_and_positive(fixed_gain):
+    """A gain that cannot scale a voltage is not a hardware constant."""
+    with pytest.raises(ValueError, match="fixed_gain"):
+        VoltageGainCapabilities(fixed_gain=fixed_gain)
+
+
+def test_fixed_inversion_is_accepted_on_an_unreportable_polarity():
+    """A board wired to invert declares both the power-on and the fixed value."""
+    inversion = InversionCapabilities(default=-1, fixed=-1)
+
+    assert inversion.fixed == -1
+    assert bool(inversion) is True
+
+
+@pytest.mark.parametrize(
+    "access",
+    [Access(read=True), Access(write=True)],
+    ids=["readable", "writable"],
+)
+def test_fixed_inversion_is_rejected_on_a_controllable_polarity(access):
+    """A fixed polarity contradicts an access bit that claims control."""
+    with pytest.raises(ValueError, match="fixed"):
+        InversionCapabilities(read=access.read, write=access.write, fixed=1)
+
+
+@pytest.mark.parametrize("fixed", [0, 2, -2], ids=["zero", "positive", "negative"])
+def test_fixed_inversion_must_be_a_polarity(fixed):
+    """Only ``1`` and ``-1`` describe an output polarity."""
+    with pytest.raises(ValueError, match="fixed"):
+        InversionCapabilities(fixed=fixed)
+
+
+def test_fixed_inversion_must_agree_with_the_default_when_both_are_declared():
+    """The power-on polarity cannot be two different values."""
+    with pytest.raises(ValueError, match="default"):
+        InversionCapabilities(fixed=-1)
+
+
 def test_voltage_limits_default_to_unknown():
     """Undeclared input and output ranges are unknown in both directions."""
     input_limits = InputVoltageCapabilities()
@@ -209,6 +286,7 @@ def test_selectable_capabilities_preserve_options():
         SelectableCapabilities(access=Access(read=True), options=(1.0, 2.0)),
         OutputVoltageCapabilities(min_v=-5.0, max_v=5.0),
         InputVoltageCapabilities(min_v=-5.0, max_v=5.0),
+        InversionCapabilities(write=True),
         VoltageGainCapabilities(gain=SelectableCapabilities(access=Access(read=True))),
         FilterCapabilities(types=(FilterType.LOW_PASS,)),
         IndicationCapabilities(read=True),
@@ -220,6 +298,7 @@ def test_selectable_capabilities_preserve_options():
         "selectable",
         "output_voltage",
         "input_voltage",
+        "inversion",
         "gain",
         "filters",
         "indication",

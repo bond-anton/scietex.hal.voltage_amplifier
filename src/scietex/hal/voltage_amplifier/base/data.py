@@ -54,13 +54,16 @@ class AmplifierState(msgspec.Struct, frozen=True, kw_only=True):
         output_voltage_v: Output voltage in V, or ``None`` when unreadable.
         output_current_a: Output current in A, or ``None`` when unreadable.
         gain: Dimensionless voltage gain in V/V, or ``None`` when the driver
-            does not report it. ``None`` is not ``1.0``: an unreported gain may
-            be anything, while unity is only the value the device applies at
-            power-on when the driver says so.
+            does not report it. A measured value only: a hardware gain constant
+            belongs to ``capabilities.gain.fixed_gain`` and never appears here.
+            ``None`` is not ``1.0``: an unreported gain may be anything, while
+            unity is only the value the device applies at power-on when the
+            driver says so.
         filters: Configured filters, in the order the device reports them.
         output_overload: Output-overload flag, or ``None`` when unreadable.
         inverted: Whether the output polarity is inverted, or ``None`` when
-            unreadable.
+            unreadable. A measured relay or register state only; the polarity a
+            board is wired for is ``capabilities.invert_output.fixed``.
     """
 
     input_voltage_v: float | None = None

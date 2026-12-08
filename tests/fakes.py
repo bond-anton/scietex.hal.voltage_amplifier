@@ -21,6 +21,7 @@ try:
         FilterType,
         IndicationCapabilities,
         InputVoltageCapabilities,
+        InversionCapabilities,
         MeasurementCapabilities,
         OutputVoltageCapabilities,
         SelectableCapabilities,
@@ -39,6 +40,7 @@ except ModuleNotFoundError:
         FilterType,
         IndicationCapabilities,
         InputVoltageCapabilities,
+        InversionCapabilities,
         MeasurementCapabilities,
         OutputVoltageCapabilities,
         SelectableCapabilities,
@@ -222,6 +224,26 @@ def read_only_gain_amplifier() -> FakeAmplifier:
         )
     )
     return FakeAmplifier(capabilities, AmplifierState(gain=10.0))
+
+
+def fixed_gain_amplifier() -> FakeAmplifier:
+    """An amplifier whose gain is a hardware constant it cannot report or set."""
+    capabilities = VoltageAmplifierCapabilities(
+        gain=VoltageGainCapabilities(
+            gain=SelectableCapabilities(options=(2.5,)),
+            default_gain=2.5,
+            fixed_gain=2.5,
+        )
+    )
+    return FakeAmplifier(capabilities, AmplifierState())
+
+
+def fixed_inversion_amplifier() -> FakeAmplifier:
+    """An amplifier whose output polarity is fixed wiring it cannot report."""
+    capabilities = VoltageAmplifierCapabilities(
+        invert_output=InversionCapabilities(fixed=1)
+    )
+    return FakeAmplifier(capabilities, AmplifierState())
 
 
 def minimal_amplifier() -> FakeAmplifier:

@@ -23,6 +23,8 @@ except ModuleNotFoundError:
     )
 
 from fakes import (  # noqa: E402
+    fixed_gain_amplifier,
+    fixed_inversion_amplifier,
     full_amplifier,
     minimal_amplifier,
     read_only_gain_amplifier,
@@ -235,6 +237,34 @@ async def test_read_only_gain_is_readable_but_not_settable():
     assert amplifier.supports_gain is True
     assert amplifier.can_set_gain is False
     assert await amplifier.get_gain() == 10.0
+
+
+def test_a_fixed_gain_group_is_not_an_empty_group():
+    """A fixed gain declares a gain; only its access is absent, not the feature."""
+    amplifier = fixed_gain_amplifier()
+    gain = amplifier.capabilities.gain
+
+    assert gain.gain.access.read is False
+    assert gain.gain.access.write is False
+    assert gain.fixed_gain == 2.5
+    assert bool(gain) is True
+    assert amplifier.supports_gain is True
+    assert amplifier.can_set_gain is False
+
+    assert minimal_amplifier().supports_gain is False
+
+
+def test_a_fixed_inversion_group_is_not_an_empty_group():
+    """A fixed polarity declares inversion; only its access is absent."""
+    amplifier = fixed_inversion_amplifier()
+
+    assert amplifier.capabilities.invert_output.read is False
+    assert amplifier.capabilities.invert_output.fixed == 1
+    assert bool(amplifier.capabilities.invert_output) is True
+    assert amplifier.supports_invert_output is True
+    assert amplifier.can_set_invert_output is False
+
+    assert minimal_amplifier().supports_invert_output is False
 
 
 @pytest.mark.asyncio

@@ -77,7 +77,11 @@ class VoltageAmplifierProtocol(Protocol):
 
     @property
     def supports_gain(self) -> bool:
-        """Whether the amplifier exposes adjustable voltage gain."""
+        """Whether the amplifier has a voltage gain at all.
+
+        A fixed hardware gain counts: the group declares a gain, it just cannot
+        be read or set. Use :attr:`can_set_gain` to ask whether it is settable.
+        """
         return bool(self.capabilities.gain)
 
     @property
@@ -93,7 +97,12 @@ class VoltageAmplifierProtocol(Protocol):
 
     @property
     def supports_invert_output(self) -> bool:
-        """Whether the amplifier exposes output-polarity inversion."""
+        """Whether the amplifier exposes output-polarity inversion.
+
+        A fixed polarity counts: the board has the feature, it just cannot be
+        read or switched. Use :attr:`can_set_invert_output` to ask whether it
+        is settable.
+        """
         return bool(self.capabilities.invert_output)
 
     @property
